@@ -41,7 +41,7 @@ class LocalStorage(context: Context) {
                 controlMode = enumOrDefault(j.optString("controlMode"), DrivingControlMode.GEARS),
                 steeringInputMode = enumOrDefault(j.optString("steeringInputMode"), SteeringInputMode.WHEEL),
                 steeringSensitivity = j.optDouble("steeringSensitivity", 1.0).toFloat(),
-                steeringReturnRate = j.optDouble("steeringReturnRate", 1.0).toFloat(),
+                steeringReturnRate = j.optDouble("steeringReturnRateV2", 0.0).toFloat(),
                 steeringDeadzoneDeg = j.optDouble("steeringDeadzoneDeg", 2.0).toFloat(),
                 lockHapticEnabled = j.optBoolean("lockHapticEnabled", true),
                 creepFwdSpeedKmh = j.optDouble("creepFwdSpeedKmh", 4.0).toFloat(),
@@ -102,7 +102,7 @@ class LocalStorage(context: Context) {
             put("controlMode", s.controlMode.name)
             put("steeringInputMode", s.steeringInputMode.name)
             put("steeringSensitivity", s.steeringSensitivity)
-            put("steeringReturnRate", s.steeringReturnRate)
+            put("steeringReturnRateV2", s.steeringReturnRate)
             put("steeringDeadzoneDeg", s.steeringDeadzoneDeg)
             put("lockHapticEnabled", s.lockHapticEnabled)
             put("creepFwdSpeedKmh", s.creepFwdSpeedKmh)
