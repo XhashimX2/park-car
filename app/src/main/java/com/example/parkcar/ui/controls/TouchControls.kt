@@ -368,11 +368,16 @@ fun PedalsCluster(
                     when (ev.actionMasked) {
                         android.view.MotionEvent.ACTION_DOWN,
                         android.view.MotionEvent.ACTION_MOVE -> {
+                            if (ev.x < -40f || ev.y < -40f || ev.x > 260f || ev.y > 340f) {
+                                brakeDown = false; onBrakeChange(0f); return@pointerInteropFilter true
+                            }
                             brakeDown = true
                             val pressure = (1f - (ev.y / 220f)).coerceIn(0.35f, 1.0f)
                             onBrakeChange(pressure)
                         }
                         android.view.MotionEvent.ACTION_UP,
+                        android.view.MotionEvent.ACTION_POINTER_UP,
+                        android.view.MotionEvent.ACTION_OUTSIDE,
                         android.view.MotionEvent.ACTION_CANCEL -> {
                             brakeDown = false
                             onBrakeChange(0f)
@@ -411,11 +416,16 @@ fun PedalsCluster(
                     when (ev.actionMasked) {
                         android.view.MotionEvent.ACTION_DOWN,
                         android.view.MotionEvent.ACTION_MOVE -> {
+                            if (ev.x < -40f || ev.y < -40f || ev.x > 240f || ev.y > 400f) {
+                                gasDown = false; onThrottleChange(0f); return@pointerInteropFilter true
+                            }
                             gasDown = true
                             val pressure = (1f - (ev.y / 260f)).coerceIn(0.28f, 1.0f)
                             onThrottleChange(pressure)
                         }
                         android.view.MotionEvent.ACTION_UP,
+                        android.view.MotionEvent.ACTION_POINTER_UP,
+                        android.view.MotionEvent.ACTION_OUTSIDE,
                         android.view.MotionEvent.ACTION_CANCEL -> {
                             gasDown = false
                             onThrottleChange(0f)
@@ -455,10 +465,12 @@ fun TwoButtonDirectCluster(
     opacity: Float,
     onFwdChange: (Boolean) -> Unit,
     onRevChange: (Boolean) -> Unit,
+    onBrakeChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier
 ) {
     var fwdHeld by remember { mutableStateOf(false) }
     var revHeld by remember { mutableStateOf(false) }
+    var brakeHeld by remember { mutableStateOf(false) }
 
     Column(
         modifier = modifier.alpha(opacity),
@@ -495,7 +507,7 @@ fun TwoButtonDirectCluster(
                     .pointerInteropFilter { ev ->
                         when (ev.actionMasked) {
                             android.view.MotionEvent.ACTION_DOWN -> { revHeld = true; onRevChange(true) }
-                            android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL -> { revHeld = false; onRevChange(false) }
+                            android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_POINTER_UP, android.view.MotionEvent.ACTION_OUTSIDE, android.view.MotionEvent.ACTION_CANCEL -> { revHeld = false; onRevChange(false) }
                         }
                         true
                     }
@@ -505,6 +517,30 @@ fun TwoButtonDirectCluster(
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Icon(Icons.Rounded.ArrowDownward, contentDescription = "Reverse", tint = if (revHeld) ObsidianBg else AmberReverse, modifier = Modifier.size(30.dp))
                     Text("REV", fontFamily = MonoFont, fontWeight = FontWeight.Bold, fontSize = 12.sp, color = if (revHeld) ObsidianBg else TextPrimary)
+                }
+            }
+
+
+            Box(
+                modifier = Modifier
+                    .width(74.dp)
+                    .height(92.dp)
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(if (brakeHeld) CoralDanger else Color(0xCC241518))
+                    .border(2.dp, CoralDanger, RoundedCornerShape(18.dp))
+                    .pointerInteropFilter { ev ->
+                        when (ev.actionMasked) {
+                            android.view.MotionEvent.ACTION_DOWN -> { brakeHeld = true; onBrakeChange(true) }
+                            android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_POINTER_UP, android.view.MotionEvent.ACTION_OUTSIDE, android.view.MotionEvent.ACTION_CANCEL -> { brakeHeld = false; onBrakeChange(false) }
+                        }
+                        true
+                    }
+                    .testTag("two_btn_brake"),
+                contentAlignment = Alignment.Center
+            ) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text("STOP", fontFamily = MonoFont, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = if (brakeHeld) Color.White else CoralDanger)
+                    Text("BRAKE", fontFamily = MonoFont, fontWeight = FontWeight.Bold, fontSize = 12.sp, color = if (brakeHeld) Color.White else TextPrimary)
                 }
             }
 
@@ -518,7 +554,7 @@ fun TwoButtonDirectCluster(
                     .pointerInteropFilter { ev ->
                         when (ev.actionMasked) {
                             android.view.MotionEvent.ACTION_DOWN -> { fwdHeld = true; onFwdChange(true) }
-                            android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL -> { fwdHeld = false; onFwdChange(false) }
+                            android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_POINTER_UP, android.view.MotionEvent.ACTION_OUTSIDE, android.view.MotionEvent.ACTION_CANCEL -> { fwdHeld = false; onFwdChange(false) }
                         }
                         true
                     }
