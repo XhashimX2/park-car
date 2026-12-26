@@ -67,6 +67,37 @@ import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.atan2
 
+
+/**
+ * Multi-touch hold detector: each control tracks only its own pointer id,
+ * so steering with one thumb while holding a pedal/button with the other works.
+ * onHold receives (held, yFraction 0=top..1=bottom).
+ */
+fun Modifier.pressHold(onHold: (Boolean, Float) -> Unit): Modifier = this.pointerInput(Unit) {
+    awaitPointerEventScope {
+        while (true) {
+            val down = awaitPointerEvent()
+            val change = down.changes.firstOrNull { it.pressed } ?: continue
+            val id = change.id
+            onHold(true, (change.position.y / size.height).coerceIn(0f, 1f))
+            var held = true
+            while (held) {
+                val ev = awaitPointerEvent()
+                val c = ev.changes.firstOrNull { it.id == id }
+                if (c == null || !c.pressed) {
+                    held = false
+                } else {
+                    val out = c.position.x < -60f || c.position.y < -60f ||
+                        c.position.x > size.width + 60f || c.position.y > size.height + 60f
+                    if (out) held = false
+                    else onHold(true, (c.position.y / size.height).coerceIn(0f, 1f))
+                }
+            }
+            onHold(false, 0f)
+        }
+    }
+}
+
 /**
  * Multi-turn rotary steering wheel supporting ±486° (2.7 full turns lock-to-lock).
  * Shows an optional Coach Target angle tick on the outer ring!
@@ -107,26 +138,34 @@ fun SteeringWheelControl(
             modifier = Modifier
                 .fillMaxSize()
                 .pointerInput(sensitivity) {
-                    detectDragGestures(
-                        onDragStart = { pos ->
-                            val c = Offset(size.width * 0.5f, size.height * 0.5f)
-                            lastTouchAngle = atan2(pos.y - c.y, pos.x - c.x)
+                    awaitPointerEventScope {
+                        while (true) {
+                            val down = awaitPointerEvent()
+                            val first = down.changes.firstOrNull { it.pressed } ?: continue
+                            val id = first.id
+                            val c0 = Offset(size.width * 0.5f, size.height * 0.5f)
+                            lastTouchAngle = atan2(first.position.y - c0.y, first.position.x - c0.x)
                             onDragActiveChange(true)
-                        },
-                        onDragEnd = { onDragActiveChange(false) },
-                        onDragCancel = { onDragActiveChange(false) },
-                        onDrag = { change, _ ->
-                            change.consume()
-                            val c = Offset(size.width * 0.5f, size.height * 0.5f)
-                            val cur = atan2(change.position.y - c.y, change.position.x - c.x)
-                            var diff = cur - lastTouchAngle
-                            while (diff > PI) diff -= (2 * PI).toFloat()
-                            while (diff < -PI) diff += (2 * PI).toFloat()
-                            lastTouchAngle = cur
-                            val degDelta = Math.toDegrees(diff.toDouble()).toFloat() * sensitivity * 1.15f
-                            onWheelDeltaDeg(degDelta)
+                            var active = true
+                            while (active) {
+                                val ev = awaitPointerEvent()
+                                val ch = ev.changes.firstOrNull { it.id == id }
+                                if (ch == null || !ch.pressed) {
+                                    active = false
+                                } else {
+                                    ch.consume()
+                                    val c = Offset(size.width * 0.5f, size.height * 0.5f)
+                                    val cur = atan2(ch.position.y - c.y, ch.position.x - c.x)
+                                    var diff = cur - lastTouchAngle
+                                    while (diff > PI) diff -= (2 * PI).toFloat()
+                                    while (diff < -PI) diff += (2 * PI).toFloat()
+                                    lastTouchAngle = cur
+                                    onWheelDeltaDeg(Math.toDegrees(diff.toDouble()).toFloat() * sensitivity * 1.15f)
+                                }
+                            }
+                            onDragActiveChange(false)
                         }
-                    )
+                    }
                 }
         ) {
             val r = size.minDimension * 0.44f
@@ -364,26 +403,9 @@ fun PedalsCluster(
                 .clip(RoundedCornerShape(16.dp))
                 .background(if (brakeDown) CoralDanger else Color(0xCC241518))
                 .border(2.dp, if (brakeDown) Color(0xFFFCA5A5) else CoralDanger.copy(alpha = 0.7f), RoundedCornerShape(16.dp))
-                .pointerInteropFilter { ev ->
-                    when (ev.actionMasked) {
-                        android.view.MotionEvent.ACTION_DOWN,
-                        android.view.MotionEvent.ACTION_MOVE -> {
-                            if (ev.x < -40f || ev.y < -40f || ev.x > 260f || ev.y > 340f) {
-                                brakeDown = false; onBrakeChange(0f); return@pointerInteropFilter true
-                            }
-                            brakeDown = true
-                            val pressure = (1f - (ev.y / 220f)).coerceIn(0.35f, 1.0f)
-                            onBrakeChange(pressure)
-                        }
-                        android.view.MotionEvent.ACTION_UP,
-                        android.view.MotionEvent.ACTION_POINTER_UP,
-                        android.view.MotionEvent.ACTION_OUTSIDE,
-                        android.view.MotionEvent.ACTION_CANCEL -> {
-                            brakeDown = false
-                            onBrakeChange(0f)
-                        }
-                    }
-                    true
+                .pressHold { held, yFrac ->
+                    brakeDown = held
+                    onBrakeChange(if (held) (1.15f - yFrac).coerceIn(0.35f, 1.0f) else 0f)
                 }
                 .testTag("brake_pedal"),
             contentAlignment = Alignment.Center
@@ -412,26 +434,9 @@ fun PedalsCluster(
                 .clip(RoundedCornerShape(16.dp))
                 .background(if (gasDown) EmeraldSafe else Color(0xCC0D231C))
                 .border(2.dp, if (gasDown) Color(0xFF6EE7B7) else EmeraldSafe.copy(alpha = 0.7f), RoundedCornerShape(16.dp))
-                .pointerInteropFilter { ev ->
-                    when (ev.actionMasked) {
-                        android.view.MotionEvent.ACTION_DOWN,
-                        android.view.MotionEvent.ACTION_MOVE -> {
-                            if (ev.x < -40f || ev.y < -40f || ev.x > 240f || ev.y > 400f) {
-                                gasDown = false; onThrottleChange(0f); return@pointerInteropFilter true
-                            }
-                            gasDown = true
-                            val pressure = (1f - (ev.y / 260f)).coerceIn(0.28f, 1.0f)
-                            onThrottleChange(pressure)
-                        }
-                        android.view.MotionEvent.ACTION_UP,
-                        android.view.MotionEvent.ACTION_POINTER_UP,
-                        android.view.MotionEvent.ACTION_OUTSIDE,
-                        android.view.MotionEvent.ACTION_CANCEL -> {
-                            gasDown = false
-                            onThrottleChange(0f)
-                        }
-                    }
-                    true
+                .pressHold { held, yFrac ->
+                    gasDown = held
+                    onThrottleChange(if (held) (1.15f - yFrac).coerceIn(0.28f, 1.0f) else 0f)
                 }
                 .testTag("gas_pedal"),
             contentAlignment = Alignment.Center
@@ -504,13 +509,7 @@ fun TwoButtonDirectCluster(
                     .clip(RoundedCornerShape(18.dp))
                     .background(if (revHeld) AmberReverse else Color(0xCC2C1E06))
                     .border(2.dp, AmberReverse, RoundedCornerShape(18.dp))
-                    .pointerInteropFilter { ev ->
-                        when (ev.actionMasked) {
-                            android.view.MotionEvent.ACTION_DOWN -> { revHeld = true; onRevChange(true) }
-                            android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_POINTER_UP, android.view.MotionEvent.ACTION_OUTSIDE, android.view.MotionEvent.ACTION_CANCEL -> { revHeld = false; onRevChange(false) }
-                        }
-                        true
-                    }
+                    .pressHold { held, _ -> revHeld = held; onRevChange(held) }
                     .testTag("two_btn_rev"),
                 contentAlignment = Alignment.Center
             ) {
@@ -528,13 +527,7 @@ fun TwoButtonDirectCluster(
                     .clip(RoundedCornerShape(18.dp))
                     .background(if (brakeHeld) CoralDanger else Color(0xCC241518))
                     .border(2.dp, CoralDanger, RoundedCornerShape(18.dp))
-                    .pointerInteropFilter { ev ->
-                        when (ev.actionMasked) {
-                            android.view.MotionEvent.ACTION_DOWN -> { brakeHeld = true; onBrakeChange(true) }
-                            android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_POINTER_UP, android.view.MotionEvent.ACTION_OUTSIDE, android.view.MotionEvent.ACTION_CANCEL -> { brakeHeld = false; onBrakeChange(false) }
-                        }
-                        true
-                    }
+                    .pressHold { held, _ -> brakeHeld = held; onBrakeChange(held) }
                     .testTag("two_btn_brake"),
                 contentAlignment = Alignment.Center
             ) {
@@ -551,13 +544,7 @@ fun TwoButtonDirectCluster(
                     .clip(RoundedCornerShape(18.dp))
                     .background(if (fwdHeld) CyanPrimary else Color(0xCC0C2836))
                     .border(2.dp, CyanPrimary, RoundedCornerShape(18.dp))
-                    .pointerInteropFilter { ev ->
-                        when (ev.actionMasked) {
-                            android.view.MotionEvent.ACTION_DOWN -> { fwdHeld = true; onFwdChange(true) }
-                            android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_POINTER_UP, android.view.MotionEvent.ACTION_OUTSIDE, android.view.MotionEvent.ACTION_CANCEL -> { fwdHeld = false; onFwdChange(false) }
-                        }
-                        true
-                    }
+                    .pressHold { held, _ -> fwdHeld = held; onFwdChange(held) }
                     .testTag("two_btn_fwd"),
                 contentAlignment = Alignment.Center
             ) {
