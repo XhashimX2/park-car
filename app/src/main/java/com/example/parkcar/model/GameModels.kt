@@ -269,7 +269,7 @@ data class GameSettings(
     val controlMode: DrivingControlMode = DrivingControlMode.GEARS,
     val steeringInputMode: SteeringInputMode = SteeringInputMode.WHEEL,
     val steeringSensitivity: Float = 1.0f,
-    val steeringReturnRate: Float = 1.0f,
+    val steeringReturnRate: Float = 0.0f,
     val steeringDeadzoneDeg: Float = 2.0f,
     val lockHapticEnabled: Boolean = true,
     val creepFwdSpeedKmh: Float = 4.0f,
