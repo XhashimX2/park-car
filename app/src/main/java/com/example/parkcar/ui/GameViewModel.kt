@@ -97,6 +97,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     @Volatile private var userSteeringActive = false
     @Volatile private var twoBtnFwd = false
     @Volatile private var twoBtnRev = false
+    @Volatile private var twoBtnBrake = false
     @Volatile private var twoBtnHoldSec = 0f
     @Volatile private var lastTapFwd = true
 
@@ -215,6 +216,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 isUserSteering = userSteeringActive,
                 twoBtnFwdHeld = twoBtnFwd,
                 twoBtnRevHeld = twoBtnRev,
+                twoBtnBrakeHeld = twoBtnBrake,
                 twoBtnHoldDurationSec = twoBtnHoldSec,
                 lastTapFwd = lastTapFwd
             ),
@@ -298,7 +300,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         steeringHistory.clear()
         historySampleTimer = 0f
         demoWaypointCursor = 0f
-        inputBrake = 0f; inputThrottle = 0f; twoBtnFwd = false; twoBtnRev = false
+        inputBrake = 0f; inputThrottle = 0f; twoBtnFwd = false; twoBtnRev = false; twoBtnBrake = false
         _ui.value = _ui.value.copy(
             screen = AppScreen.PLAY,
             activeLevel = level,
@@ -381,6 +383,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         twoBtnRev = down
         if (down) lastTapFwd = false
     }
+    fun setTwoBtnBrake(down: Boolean) { twoBtnBrake = down }
 
     fun selectGear(target: Gear) {
         if (physics.tryShiftGear(target)) {
