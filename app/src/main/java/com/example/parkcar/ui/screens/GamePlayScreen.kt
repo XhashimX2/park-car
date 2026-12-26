@@ -142,14 +142,7 @@ fun GamePlayScreen(
         when (ui.cameraMode) {
             CameraViewMode.TOP_DOWN -> {
                 Canvas(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .pointerInput(Unit) {
-                            detectTransformGestures { _, _, zoom, rotation ->
-                                userZoom = (userZoom * zoom).coerceIn(0.55f, 2.2f)
-                                camRotDeg = (camRotDeg + rotation * 0.5f) % 360f
-                            }
-                        }
+                    modifier = Modifier.fillMaxSize()
                 ) {
                     renderWorld(
                         level = ui.activeLevel,
