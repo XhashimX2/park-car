@@ -1,0 +1,6 @@
+{
+  "name": "Park Car",
+  "description": "Precision landscape mobile car parking game with realistic Ackermann physics, live mirrors, AI parking coach, driving academy, and map editor.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
