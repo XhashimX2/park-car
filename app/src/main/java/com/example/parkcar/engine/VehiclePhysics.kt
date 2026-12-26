@@ -19,6 +19,7 @@ data class ControlInput(
     val isUserSteering: Boolean = false,
     val twoBtnFwdHeld: Boolean = false,
     val twoBtnRevHeld: Boolean = false,
+    val twoBtnBrakeHeld: Boolean = false,
     val twoBtnHoldDurationSec: Float = 0f,
     val lastTapFwd: Boolean = true
 )
@@ -185,7 +186,13 @@ class VehiclePhysics {
                 else -> 0
             }
 
-            if (activeDir != 0) {
+            if (input.twoBtnBrakeHeld) {
+                // Dedicated brake in two-button mode: firm stop and hold
+                val decel = 5.2f * dt
+                speedMs = if (abs(speedMs) <= decel) 0f else speedMs - sign(speedMs) * decel
+                brakeLightOn = true
+                twoBtnPower = 0f
+            } else if (activeDir != 0) {
                 val targetGear = if (activeDir > 0) Gear.D else Gear.R
                 val opposing = (activeDir > 0 && speedMs < -0.15f) || (activeDir < 0 && speedMs > 0.15f)
                 if (opposing) {
@@ -200,12 +207,12 @@ class VehiclePhysics {
                         gear = targetGear
                         lastDrivingGear = targetGear
                     }
-                    val ramp = ((0.18f + input.twoBtnHoldDurationSec * 0.85f) * settings.twoBtnSensitivity)
-                        .coerceIn(0.18f, 1.0f)
+                    val ramp = ((0.38f + input.twoBtnHoldDurationSec * 1.5f) * settings.twoBtnSensitivity)
+                        .coerceIn(0.38f, 1.0f)
                     val targetMax = (if (activeDir > 0) settings.twoBtnMaxFwdKmh else settings.twoBtnMaxRevKmh) / 3.6f
                     val targetSpeed = targetMax * ramp * activeDir
                     twoBtnPower = ramp * activeDir
-                    val accelRate = 2.1f * massScale * settings.twoBtnSensitivity
+                    val accelRate = 3.6f * massScale * settings.twoBtnSensitivity
                     speedMs += (targetSpeed - speedMs).coerceIn(-accelRate * dt, accelRate * dt)
                     brakeLightOn = false
                 }
@@ -258,7 +265,7 @@ class VehiclePhysics {
                             val decel = (1.6f + brake * 4.0f)
                             if (speedMs > 0f) -decel else if (speedMs < 0f) decel else 0f
                         }
-                        speedMs < targetSpeed -> 1.85f * massScale * (0.45f + throttle * 1.15f)
+                        speedMs < targetSpeed -> 2.9f * massScale * (0.55f + throttle * 1.3f)
                         else -> -1.25f
                     }
                     val effectiveSlope = if (settings.hillHoldAssist && abs(speedMs) < 0.08f && brake > 0.02f) 0f else slopeAccel
@@ -280,7 +287,7 @@ class VehiclePhysics {
                             val decel = (1.6f + brake * 4.0f)
                             if (speedMs < 0f) decel else if (speedMs > 0f) -decel else 0f
                         }
-                        speedMs > targetSpeed -> -1.55f * massScale * (0.45f + throttle * 1.1f)
+                        speedMs > targetSpeed -> -2.5f * massScale * (0.55f + throttle * 1.25f)
                         else -> 1.25f
                     }
                     val effectiveSlope = if (settings.hillHoldAssist && abs(speedMs) < 0.08f && brake > 0.02f) 0f else slopeAccel
