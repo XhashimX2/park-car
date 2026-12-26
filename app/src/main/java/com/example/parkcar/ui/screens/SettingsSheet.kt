@@ -179,7 +179,7 @@ fun SettingsOverlay(
                             LabeledSlider("Steering Sensitivity", settings.steeringSensitivity, 0.5f..1.8f, "${"%.2f".format(settings.steeringSensitivity)}x") {
                                 onUpdate(settings.copy(steeringSensitivity = it))
                             }
-                            LabeledSlider("Self-Centering Rate (Moving)", settings.steeringReturnRate, 0.2f..2.0f, "${"%.1f".format(settings.steeringReturnRate)}x") {
+                            LabeledSlider("Self-Centering Rate (Moving)", settings.steeringReturnRate, 0.0f..2.0f, "${"%.1f".format(settings.steeringReturnRate)}x") {
                                 onUpdate(settings.copy(steeringReturnRate = it))
                             }
                             LabeledSlider("Auto Creep Forward", settings.creepFwdSpeedKmh, 1.0f..6.0f, "${"%.1f".format(settings.creepFwdSpeedKmh)} km/h") {

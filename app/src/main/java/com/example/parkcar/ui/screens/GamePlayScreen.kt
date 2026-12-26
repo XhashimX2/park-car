@@ -127,7 +127,7 @@ fun GamePlayScreen(
     smoothCamY += (targetCamY - smoothCamY) * 0.14f
 
     val autoZoomBoost = if (ui.settings.autoZoomNearBay && ui.telemetry.sensors.closestCm < 120f) 1.15f else 1.0f
-    val effectivePxPerM = (38f * userZoom * autoZoomBoost).coerceIn(18f, 92f)
+    val effectivePxPerM = (54f * userZoom * autoZoomBoost).coerceIn(24f, 130f)
     val activeStep = ui.coachPlan?.steps?.getOrNull(
         if (ui.coachDemoPlaying) ui.coachDemoStepIdx else ui.coachGuidedStepIdx
     )
@@ -503,6 +503,7 @@ fun GamePlayScreen(
                 opacity = ui.settings.controlsOpacity,
                 onFwdChange = { vm.setTwoBtnFwd(it) },
                 onRevChange = { vm.setTwoBtnRev(it) },
+                onBrakeChange = { vm.setTwoBtnBrake(it) },
                 modifier = Modifier.align(Alignment.BottomEnd).padding(end = 18.dp, bottom = 14.dp)
             )
         }
